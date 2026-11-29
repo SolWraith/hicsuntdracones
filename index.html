@@ -102,7 +102,7 @@ function fixT(t){if(!t||typeof t!=='object')return null;const g=DH.interpretaGS(
  return{id:uid(),name:String(t.name||'Tesoro').slice(0,80),auto:!!t.auto,created:isNaN(Date.parse(t.created))?new Date().toISOString():t.created,gs:g.etichetta,
  part:Math.max(1,n0(t.part)),molt:Math.max(1,n0(t.molt)),xp:n0(t.xp),val:n0(t.val),
  monete:{mr:n0(m.mr),ma:n0(m.ma),mo:n0(m.mo),mp:n0(m.mp)},gemme:n0(t.gemme),arte:n0(t.arte),
- oggetti:{comuni:n0(o.comuni),minori:n0(o.minori),medi:n0(o.medi),maggiori:n0(o.maggiori)},gemmeList:fixL(t.gemmeList,DH.MAX_GEMME),arteList:fixL(t.arteList,DH.MAX_ARTE),arteAlt:fixAlt(t.arteAlt,DH.MAX_ARTE-fixL(t.arteList,DH.MAX_ARTE).length),comuniList:Array.isArray(t.comuniList)?t.comuniList.slice(0,DH.MAX_COMUNI).map(x=>String(x||'').slice(0,700)):[],minoriList:Array.isArray(t.minoriList)?t.minoriList.slice(0,DH.MAX_MINORI).map(x=>String(x||'').slice(0,1500)):[],notes:String(t.notes||'').slice(0,5000)}}
+ oggetti:{comuni:n0(o.comuni),minori:n0(o.minori),medi:n0(o.medi),maggiori:n0(o.maggiori)},gemmeList:fixL(t.gemmeList,DH.MAX_GEMME),arteList:fixL(t.arteList,DH.MAX_ARTE),arteAlt:fixAlt(t.arteAlt,DH.MAX_ARTE-fixL(t.arteList,DH.MAX_ARTE).length),comuniList:Array.isArray(t.comuniList)?t.comuniList.slice(0,DH.MAX_COMUNI).map(x=>String(x||'').slice(0,700)):[],minoriList:Array.isArray(t.minoriList)?t.minoriList.slice(0,DH.MAX_MINORI).map(x=>String(x||'').slice(0,1500)):[],mediList:Array.isArray(t.mediList)?t.mediList.slice(0,DH.MAX_MEDI).map(x=>String(x||'').slice(0,1500)):[],maggioriList:Array.isArray(t.maggioriList)?t.maggioriList.slice(0,DH.MAX_MAGGIORI).map(x=>String(x||'').slice(0,1500)):[],notes:String(t.notes||'').slice(0,5000)}}
 const norm=d=>{const s={...DEF.settings,...(d&&d.settings)};
  for(const k of['bg','btn','bd','tx','btx','lbl','ini'])if(!/^#[0-9a-f]{6}$/i.test(s[k]))s[k]=DEF.settings[k];
  s.fs=cl(s.fs,10,40,16);s.ts=cl(s.ts,10,40,18);const tr={};
@@ -147,8 +147,8 @@ function syncLists(t){let ch=false;
  else if(tot<wa){t.arteList=t.arteList.concat(DH.generaOggettiArte(wa-tot));ch=true}
  const c=t.comuniList,wc=Math.min(t.oggetti.comuni,DH.MAX_COMUNI);
  if(c.length>wc){t.comuniList=c.slice(0,wc);ch=true}else if(c.length<wc){t.comuniList=c.concat(DH.generaOggettiComuni(wc-c.length));ch=true}
- const mi=t.minoriList,wm=Math.min(t.oggetti.minori,DH.MAX_MINORI);
- if(mi.length>wm){t.minoriList=mi.slice(0,wm);ch=true}else if(mi.length<wm){t.minoriList=mi.concat(DH.generaOggettiMinori(wm-mi.length));ch=true}
+ [['minori','minoriList',DH.MAX_MINORI,DH.generaOggettiMinori],['medi','mediList',DH.MAX_MEDI,DH.generaOggettiMedi],['maggiori','maggioriList',DH.MAX_MAGGIORI,DH.generaOggettiMaggiori]].forEach(([k,l,mx,g])=>{
+  const w=Math.min(t.oggetti[k],mx),a=t[l];if(a.length>w){t[l]=a.slice(0,w);ch=true}else if(a.length<w){t[l]=a.concat(g(w-a.length));ch=true}});
  return ch}
 const BULB='<svg class="bulb" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>';
 const FLASK='<svg class="flask" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.8 18.4L14 10.67V6.5l1.35-1.69c.26-.33.03-.81-.39-.81H9.04c-.42 0-.65.48-.39.81L10 6.5v4.17L4.2 18.4c-.49.66-.02 1.6.8 1.6h14c.82 0 1.29-.94.8-1.6z"/></svg>';
@@ -181,13 +181,12 @@ function detHTML(l){if(hasMark(l))return richHTML(l);
 function itemHTML(x){const r=String(x).split('\n'),h=r.shift();return(hasMark(h)?richHTML(h):nomeEx(h))+r.map(l=>`<div class="sub">${detHTML(l)}</div>`).join('')}
 function comuniHTML(t){const L=t.comuniList;if(!L.length)return'<span class="mu">Nessun oggetto comune.</span>';
  return L.map((x,i)=>`<div class="it">${numL(i+1,L.length)}${itemHTML(x)}</div>`).join('')+limNote(t.oggetti.comuni,L.length)}
-const MAGICI=[['medi','Medi'],['maggiori','Maggiori']];
-function magiciHTML(t){const L=t.minoriList,o=t.oggetti;let h='';
- // avviso iniziale: compare se c'è almeno una pozione di cui si può cambiare l'incantesimo (cioè con il suo bottone), di qualsiasi grado:
- // si controllano tutti gli elenchi di oggetti magici (minori ora; medi e maggiori quando ci saranno), senza dipendere dal numero di minori
- if([t.minoriList,t.mediList,t.maggioriList].filter(Array.isArray).some(l=>l.some(x=>DH.incantesimoRigenerabile(x))))h+='<div class="mu" style="font-size:.92em">Tocca l’icona di una pozione per cambiare l’incantesimo corrispondente.</div>';
- if(o.minori>0)h+='<div class="it"><b>Minori:</b></div>'+L.map((x,i)=>`<div class="it">${numL(i+1,L.length)}${DH.incantesimoRigenerabile(x)?`<button class="mini" data-a="spell" data-i="${i}" aria-label="Rigenera l’incantesimo">${FLASK}</button>`:''}${itemHTML(x)}</div>`).join('')+limNote(o.minori,L.length);
- h+=MAGICI.filter(([k])=>o[k]>0).map(([k,l])=>`<div class="it">${l}: <b>${o[k]}</b></div>`).join('');
+const MAGICI=[['minori','Minori','minoriList'],['medi','Medi','mediList'],['maggiori','Maggiori','maggioriList']];
+function magiciHTML(t){const o=t.oggetti;let h='';
+ // avviso iniziale: compare se c'è almeno una pozione di cui si può cambiare l'incantesimo (cioè con il suo bottone), di qualsiasi grado
+ if(MAGICI.some(([,,l])=>(t[l]||[]).some(x=>DH.incantesimoRigenerabile(x))))h+='<div class="mu" style="font-size:.92em">Tocca l’icona di una pozione per cambiare l’incantesimo corrispondente.</div>';
+ MAGICI.forEach(([k,lab,l])=>{const L=t[l]||[];if(!(o[k]>0))return;
+  h+=`<div class="it"><b>${lab}:</b></div>`+L.map((x,i)=>`<div class="it">${numL(i+1,L.length)}${DH.incantesimoRigenerabile(x)?`<button class="mini" data-a="spell" data-l="${l}" data-i="${i}" aria-label="Rigenera l’incantesimo">${FLASK}</button>`:''}${itemHTML(x)}</div>`).join('')+limNote(o[k],L.length)});
  return h||'<span class="mu">Nessun oggetto magico.</span>'}
 function paintLists(){const t=S.treasures[V.id];if(!t)return;setH('#dG',gemmeHTML(t));setH('#dA',arteHTML(t));setH('#dC',comuniHTML(t));setH('#dMg',magiciHTML(t))}
 // testo leggibile del tesoro (per "Copia testo")
@@ -208,10 +207,10 @@ function testoTesoro(t){const L=[],aT=fl2(t.val/t.part);
   tot(all);lim(t.arte,all.length)}
  L.push('','Oggetti comuni:');const C=t.comuniList;
  if(!C.length)L.push('Nessun oggetto comune.');else{C.forEach((x,i)=>{const r=String(x).replace(/[\u0001\u0002\u0003]/g,'').split('\n');L.push(`${numL(i+1,C.length)}${r.shift()}`);r.forEach(l=>L.push('   '+l))});lim(t.oggetti.comuni,C.length)}
- L.push('','Oggetti magici:');const Mi=t.minoriList,mg=MAGICI.filter(([k])=>t.oggetti[k]>0);
- if(t.oggetti.minori>0){L.push('Minori:');Mi.forEach((x,i)=>{const r=String(x).replace(/[\u0001\u0002\u0003]/g,'').split('\n');L.push(`${numL(i+1,Mi.length)}${r.shift()}`);r.forEach(l=>L.push('   '+l))});lim(t.oggetti.minori,Mi.length)}
- mg.forEach(([k,l])=>L.push(`${l}: ${t.oggetti[k]}`));
- if(t.oggetti.minori<=0&&!mg.length)L.push('Nessun oggetto magico.');
+ L.push('','Oggetti magici:');let almenoUno=false;
+ MAGICI.forEach(([k,lab,l])=>{const A=t[l]||[];if(!(t.oggetti[k]>0))return;almenoUno=true;L.push(lab+':');
+  A.forEach((x,i)=>{const r=String(x).replace(/[\u0001\u0002\u0003]/g,'').split('\n');L.push(`${numL(i+1,A.length)}${r.shift()}`);r.forEach(z=>L.push('   '+z))});lim(t.oggetti[k],A.length)});
+ if(!almenoUno)L.push('Nessun oggetto magico.');
  if(t.notes.trim())L.push('','Note:',t.notes.trim());
  return L.join('\n')}
 const nrow=(l,k,v)=>`<label class="fr"><span>${l}</span><input type="number" inputmode="numeric" min="0" data-sel data-t="${k}" value="${v}"></label>`;
@@ -243,7 +242,7 @@ function render(){
    <div class="hint">Il tesoro viene modificato immediatamente quando si altera un valore.</div>
    ${nrow('Partecipanti','part',x.part)}${MONETE.map(([k,l])=>nrow(l,'m:'+k,x.monete[k])).join('')}
    ${nrow(`Gemme (max ${DH.MAX_GEMME})`,'gemme',x.gemme)}${nrow(`Oggetti d’arte (max ${DH.MAX_ARTE})`,'arte',x.arte)}
-   ${OGG.map(([k,l])=>nrow(k==='comuni'?`${l} (max ${DH.MAX_COMUNI})`:k==='minori'?`${l} (max ${DH.MAX_MINORI})`:l,'o:'+k,x.oggetti[k])).join('')}
+   ${OGG.map(([k,l])=>nrow(k==='comuni'?`${l} (max ${DH.MAX_COMUNI})`:k==='minori'?`${l} (max ${DH.MAX_MINORI})`:k==='medi'?`${l} (max ${DH.MAX_MEDI})`:k==='maggiori'?`${l} (max ${DH.MAX_MAGGIORI})`:l,'o:'+k,x.oggetti[k])).join('')}
    <label class="fr col"><span>Note</span><textarea data-t="notes" placeholder="Annotazioni sul tesoro">${esc(x.notes)}</textarea></label></div></details>
   ${box('s-m','Monete','dM')}${box('s-g','Gemme','dG')}${box('s-a','Oggetti d’Arte','dA')}${box('s-c','Oggetti comuni','dC')}${box('s-mg','Oggetti magici','dMg')}
   <div class="btns" style="margin-top:10px"><button class="dng" data-a="delcur">Elimina questo tesoro</button></div></div>`}
@@ -271,7 +270,7 @@ function make(){
  const g=DH.interpretaGS($('#f-gs').value),part=cl($('#f-part').value,1,9999,4),molt=cl($('#f-molt').value,1,DH.MAX_MOLTIPLICATORE,1);
  const r=DH.generaTesoro({gs:g.etichetta,partecipanti:part,moltiplicatore:molt});
  const t={id:uid(),name:autoName(g.etichetta,Object.values(S.treasures)),auto:true,created:new Date().toISOString(),gs:g.etichetta,part,molt,xp:r.esperienza,val:r.valoreTesoro,
-  monete:r.monete,gemme:r.beni.gemme,arte:r.beni.oggettiArte,oggetti:r.oggetti,gemmeList:r.beni.listaGemme,arteList:r.beni.listaArte,arteAlt:[],comuniList:r.listaComuni,minoriList:r.listaMinori,notes:''};
+  monete:r.monete,gemme:r.beni.gemme,arte:r.beni.oggettiArte,oggetti:r.oggetti,gemmeList:r.beni.listaGemme,arteList:r.beni.listaArte,arteAlt:[],comuniList:r.listaComuni,minoriList:r.listaMinori,mediList:r.listaMedi,maggioriList:r.listaMaggiori,notes:''};
  S.treasures[t.id]=t;save();V={v:'treasure',id:t.id};OPEN=new Set();TS={};history.replaceState({},'');scrollTo(0,0);render()}
 
 // ---- click ----
@@ -295,7 +294,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'impt1t':return impTesoro($('#tx').value);
  case'conv':{const t=S.treasures[V.id],i=+b.dataset.i,x=t&&t.arteList[i];if(!x)return;
   return ask(`Sostituire l’oggetto ${i+1} (${x.nome}) con i suggerimenti per un oggetto personalizzato dello stesso valore (${fmt(x.val)} MO)? La descrizione attuale andrà persa.`,()=>{t.arteList.splice(i,1);t.arteAlt.push(DH.generaPersonalizzato(x.val,x.cat));save();paintLists()},'Sostituisci')}
- case'spell':{const t=S.treasures[V.id],i=+b.dataset.i;if(!t||!t.minoriList[i])return;t.minoriList[i]=DH.rigeneraIncantesimo(t.minoriList[i]);save();paintLists();return}
+ case'spell':{const t=S.treasures[V.id],l=b.dataset.l||'minoriList',i=+b.dataset.i;if(!t||!t[l]||!t[l][i])return;t[l][i]=DH.rigeneraIncantesimo(t[l][i]);save();paintLists();return}
  case'tcopy':return copyText(testoTesoro(S.treasures[V.id]),'Testo copiato');
  case'texp':return askExport();
  case'tsave':{closeModal();const t=S.treasures[V.id];return NAT()?nativeShare(dumpT(t),fnT(t)):download(dumpT(t),fnT(t))}

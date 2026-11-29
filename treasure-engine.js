@@ -152,6 +152,8 @@
       oggetti: { comuni: comuni, minori: minori, medi: medi, maggiori: maggiori },
       listaComuni: generaOggettiComuni(comuni, rng),
       listaMinori: generaOggettiMinori(minori, rng),
+      listaMedi: generaOggettiMedi(medi, rng),
+      listaMaggiori: generaOggettiMaggiori(maggiori, rng),
       categoriaOggetti: categoria
     };
   }
@@ -345,7 +347,7 @@
   }
 
   // ---- Oggetti magici minori: per ora sempre armi ----
-  const MAX_MINORI = 30;
+  const MAX_MINORI = 30, MAX_MEDI = 30, MAX_MAGGIORI = 30;
     const EM = '\u0001'; // delimita i tratti da mostrare in semigrassetto corsivo
   const norm = x => String(x).normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().trim();
   const bonusDi = x => { const m = /\(\+(\d+)\)\s*$/.exec(x); return m ? Number(m[1]) : 0; };
@@ -527,32 +529,54 @@
     'anello': rng => oggettoDaTabella('Anello', 'Anelli Minori', rng),
     'pozione': rng => generaPozione('minore', rng),
     'bacchetta': rng => generaBacchetta('minore', rng),
+    'pergamena': rng => generaPergamena('minore', rng),
     'oggetto meraviglioso': rng => oggettoDaTabella('Oggetto Meraviglioso', 'Oggetti Meravigliosi Minori', rng),
     'oggetto maledetto specifico': generaMaledettoSpecifico
   };
-  function generaOggettiMinori(n, rng) {
+  // Medi e maggiori: per ora solo le categorie con incantesimo (pozioni, bacchette, pergamene) e gli oggetti maledetti specifici;
+  // le altre (armi, armature, anelli, oggetti meravigliosi, verghe, bastoni) si ritirano finché non avremo le loro tabelle.
+  const GENERATORI_MEDI = {
+    'pozione': rng => generaPozione('media', rng),
+    'bacchetta': rng => generaBacchetta('media', rng),
+    'pergamena': rng => generaPergamena('media', rng),
+    'oggetto maledetto specifico': generaMaledettoSpecifico
+  };
+  const GENERATORI_MAGGIORI = {
+    'pozione': rng => generaPozione('maggiore', rng),
+    'bacchetta': rng => generaBacchetta('maggiore', rng),
+    'pergamena': rng => generaPergamena('maggiore', rng),
+    'oggetto maledetto specifico': generaMaledettoSpecifico
+  };
+  /** Pesca la categoria nella tabella (ritirando quelle non ancora disponibili) e genera ciascun oggetto */
+  function generaOggettiMagici(tabella, generatori, max, n, rng) {
     rng = rng || Math.random;
     const out = [];
-    for (let k = 0; k < Math.min(n, MAX_MINORI); k++) {
-      let c = null, gen = null;
+    for (let k = 0; k < Math.min(n, max); k++) {
+      let gen = null;
       for (let g = 0; g < 1000 && !gen; g++) {
-        c = pescaTabella('Oggetti Magici Minori', rng);
+        const c = pescaTabella(tabella, rng);
         if (c === null) break;
-        gen = GENERATORI_MINORI[norm(c)] || null;
+        gen = generatori[norm(c)] || null;
       }
-      out.push(gen ? gen(rng) : '[tabella “Oggetti Magici Minori” mancante]');
+      out.push(gen ? gen(rng) : '[tabella “' + tabella + '” mancante]');
     }
     return out;
   }
+  const generaOggettiMinori = (n, rng) => generaOggettiMagici('Oggetti Magici Minori', GENERATORI_MINORI, MAX_MINORI, n, rng);
+  const generaOggettiMedi = (n, rng) => generaOggettiMagici('Oggetti Magici Medi', GENERATORI_MEDI, MAX_MEDI, n, rng);
+  const generaOggettiMaggiori = (n, rng) => generaOggettiMagici('Oggetti Magici Maggiori', GENERATORI_MAGGIORI, MAX_MAGGIORI, n, rng);
 
   // ---- Pozioni (e in seguito pergamene e bacchette): classe e livello dell'incantesimo ----
   const CLASSI_INCANTATORI = [[30, 'Mago'], [50, 'Chierico'], [65, 'Druido'], [80, 'Stregone'], [88, 'Bardo'], [94, 'Paladino'], [100, 'Ranger'],
     [125, 'Alchimista'], [133, 'Convocatore'], [158, 'Fattucchiere'], [166, 'Inquisitore'], [181, 'Oracolo'], [184, 'Antipaladino']]; // 1d184 (con l'Antipaladino a 182-184)
   const LIVELLI_BACCHETTA = { minore: [[5, 0], [60, 1], [100, 2]], media: [[60, 2], [100, 3]], maggiore: [[60, 3], [100, 4]] }; // 1d100
+  const LIVELLI_PERGAMENA = { minore: [[5, 0], [50, 1], [95, 2], [100, 3]], media: [[5, 1], [65, 2], [95, 3], [100, 4]],
+    maggiore: [[5, 4], [50, 5], [70, 6], [85, 7], [95, 8], [100, 9]] }; // 1d100
   const LIVELLI_POZIONE = { minore: [[20, 0], [60, 1], [100, 2]], media: [[20, 1], [60, 2], [100, 3]], maggiore: [[20, 2], [100, 3]] }; // 1d100
 
   const CLASSI_SENZA_LIVELLO_0 = ['Paladino', 'Antipaladino', 'Ranger', 'Alchimista']; // valido anche per pergamene e bacchette di livello 0
-  const CLASSI_LIVELLO_MAX = { Paladino: 4, Antipaladino: 4, Ranger: 4 }; // incantesimi solo dal livello 1 al 4: esclusi per i livelli 5 e superiori
+  // livello massimo degli incantesimi di ogni classe: oltre quel livello la classe è esclusa (Paladino, Antipaladino e Ranger: 4; Bardo, Alchimista, Convocatore e Inquisitore: 6)
+  const CLASSI_LIVELLO_MAX = { Paladino: 4, Antipaladino: 4, Ranger: 4, Bardo: 6, Alchimista: 6, Convocatore: 6, Inquisitore: 6 };
   function classeCasuale(rng, livello) {
     for (let g = 0; g < 1000; g++) {
       const t = Math.floor(rng() * 184) + 1, c = CLASSI_INCANTATORI.find(x => t <= x[0])[1];
@@ -605,6 +629,8 @@
   const generaPozione = (grado, rng) => generaConIncantesimo('Pozione', LIVELLI_POZIONE, grado, false, rng);
   /** Bacchetta minore, media o maggiore (una alla volta; con tratti distintivi) */
   const generaBacchetta = (grado, rng) => generaConIncantesimo('Bacchetta', LIVELLI_BACCHETTA, grado, true, rng);
+  /** Pergamena minore, media o maggiore (una alla volta; con tratti distintivi) */
+  const generaPergamena = (grado, rng) => generaConIncantesimo('Pergamena', LIVELLI_PERGAMENA, grado, true, rng);
 
   /** Legge la prima riga di una pozione: { prima, classe, livello, incantesimo } (formato attuale e quello precedente) */
   function leggiIncantesimo(riga) {
@@ -652,7 +678,7 @@
   }
   // ===== FINE CODICE TEMPORANEO =====
 
-  const API = { generaTesoro, contaIncantesimi, verificaConteggioIncantesimi, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, contaIncantesimi, verificaConteggioIncantesimi, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
