@@ -164,8 +164,8 @@ function arteHTML(t){const N=t.arteList,A=t.arteAlt,all=N.concat(A);if(!all.leng
  +N.map((x,i)=>`<div class="it"><button class="mini" data-a="conv" data-i="${i}" aria-label="Sostituisci con suggerimenti per un oggetto personalizzato">${BULB}</button>${head(x,i+1)}</div>`).join('')
  +A.map((x,j)=>{const sb=v=>`<span class="nm2">${esc(v)}</span>`,tre=k=>x.opz.map(p=>sb(p[k])).join(' | ');
   return`<div class="it">${head(x,N.length+j+1)}</div><div class="alt"><div class="it">Tipo: ${sb(x.tipo)}; specifico: ${sb(x.spec)}</div>
-  <div class="it">Opzioni</div><div class="opz"><div>Materiale robusto: ${tre('rob')}</div><div>Materiale fragile: ${tre('fra')}</div><div>Scena dipinta: ${tre('scena')}</div><div>Abbellimento: ${tre('abb')}</div></div>
-  <div class="it">Dimensioni: ${sb(x.dim)}</div><div class="mu" style="font-size:.92em">R = Materiale Robusto / F = Materiale Fragile</div></div>`}).join('')
+  <div class="it">Dimensioni: ${sb(x.dim)}</div>
+  <div class="it">Opzioni</div><div class="opz"><div>Materiale robusto: ${tre('rob')}</div><div>Materiale fragile: ${tre('fra')}</div><div>Scena dipinta: ${tre('scena')}</div><div>Abbellimento: ${tre('abb')}</div></div></div>`}).join('')
  +(all.length>1?totRow(all):'')+limNote(t.arte,all.length)}
 // nome in semigrassetto; prefisso ("Arma - "), taglia e dadi tra parentesi in peso normale
 const EMC=DH.EM,BMC=DH.BM,SMC=DH.SM;
@@ -204,7 +204,7 @@ function testoTesoro(t){const L=[],aT=fl2(t.val/t.part);
  L.push('','Oggetti d’Arte:');const all=t.arteList.concat(t.arteAlt);
  if(!all.length)L.push('Nessun oggetto d’arte.');else{
   all.forEach((x,i)=>{L.push(`${numL(i+1,all.length)}${x.nome}, ${fmt(x.val)} MO (Categoria ${x.cat})`);
-   if(x.alt){const tre=k=>x.opz.map(p=>p[k]).join(' | ');L.push(`   Tipo: ${x.tipo}; specifico: ${x.spec}`,'   Opzioni',`   Materiale robusto: ${tre('rob')}`,`   Materiale fragile: ${tre('fra')}`,`   Scena dipinta: ${tre('scena')}`,`   Abbellimento: ${tre('abb')}`,`   Dimensioni: ${x.dim}`,'   (R = Materiale Robusto / F = Materiale Fragile)')}});
+   if(x.alt){const tre=k=>x.opz.map(p=>p[k]).join(' | ');L.push(`   Tipo: ${x.tipo}; specifico: ${x.spec}`,`   Dimensioni: ${x.dim}`,'   Opzioni',`   Materiale robusto: ${tre('rob')}`,`   Materiale fragile: ${tre('fra')}`,`   Scena dipinta: ${tre('scena')}`,`   Abbellimento: ${tre('abb')}`)}});
   tot(all);lim(t.arte,all.length)}
  L.push('','Oggetti comuni:');const C=t.comuniList;
  if(!C.length)L.push('Nessun oggetto comune.');else{C.forEach((x,i)=>{const r=String(x).replace(/[\u0001\u0002\u0003]/g,'').split('\n');L.push(`${numL(i+1,C.length)}${r.shift()}`);r.forEach(l=>L.push('   '+l))});lim(t.oggetti.comuni,C.length)}
