@@ -611,8 +611,10 @@
   function testoIncantesimo(classe, livello, rng, escludi) {
     const el = elencoIncantesimi(classe, livello);
     if (!el) return { testo: '', nome: '' };
-    let s = el[Math.floor(rng() * el.length)];
-    for (let g = 0; g < 10 && el.length > 1 && s[0] === escludi; g++) s = el[Math.floor(rng() * el.length)];
+    // gli incantesimi della Guida del Giocatore (APG) sono meno comuni: se la prima estrazione dà un APG se ne fa una seconda, e questa si tiene comunque
+    const estrai = () => { let x = el[Math.floor(rng() * el.length)]; if (x[2] === 'APG') x = el[Math.floor(rng() * el.length)]; return x; };
+    let s = estrai();
+    for (let g = 0; g < 10 && el.length > 1 && s[0] === escludi; g++) s = estrai();
     return { testo: ': ' + EM + s[0] + EM + SM + ' (' + EM + s[1] + EM + ', ' + s[2] + ')' + SM, nome: s[0] };
   }
 
@@ -656,29 +658,8 @@
     return righe.join('\n');
   }
 
-  // ===== INIZIO CODICE TEMPORANEO: conteggio degli incantesimi =====
-  // DA CANCELLARE quando l'elenco degli incantesimi (livelli 0-9) sarà completo e il conteggio confermato.
-  // Conta i record dell'elenco e li confronta con i totali dei manuali: CRB 626, APG 262, insieme 888, con tolleranza di 50.
-  // Resta disabilitato finché l'elenco è parziale (ora ci sono solo i livelli 0-4): per usarlo, imposta il flag a true e apri la console del browser.
-  const VERIFICA_CONTEGGIO_INCANTESIMI = false;
-  const CONTEGGIO_ATTESO = { CRB: 626, APG: 262, totale: 888, tolleranza: 50 };
-  function contaIncantesimi() {
-    const dati = Array.isArray(root.DH_INCANTESIMI) ? root.DH_INCANTESIMI : [];
-    const conta = { totale: dati.length, CRB: 0, APG: 0 };
-    dati.forEach(r => { if (conta[r[2]] !== undefined) conta[r[2]]++; });
-    return conta;
-  }
-  function verificaConteggioIncantesimi() {
-    const c = contaIncantesimi(), a = CONTEGGIO_ATTESO, t = a.tolleranza;
-    const entro = k => Math.abs(c[k] - a[k]) <= t;
-    return { contati: c, attesi: a, CRB: entro('CRB'), APG: entro('APG'), totale: entro('totale'), coerente: entro('CRB') && entro('APG') && entro('totale') };
-  }
-  if (VERIFICA_CONTEGGIO_INCANTESIMI && typeof console !== 'undefined') {
-    setTimeout(() => console.log('Conteggio incantesimi', verificaConteggioIncantesimi()), 0);
-  }
-  // ===== FINE CODICE TEMPORANEO =====
 
-  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, contaIncantesimi, verificaConteggioIncantesimi, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
