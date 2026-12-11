@@ -404,7 +404,7 @@
     const legno = d(100) >= 96 ? 'Legnoscuro' : 'Comune';
     const q = [];
     if (opz.intelligente === 5 ? d(100) <= 5 : d(100) === 1) q.push('Intelligente');
-    if (opz.emanaLuce && d(100) <= 30) q.push('Emana Luce');
+    if (opz.emanaLuce && d(100) <= opz.emanaLuce) q.push('Emana Luce');
     if (d(100) <= opz.runa) q.push('Disegno, Iscrizione o Runa');
     const qual = (q.length && !opz.nessuna) ? q.join(', più ') : 'Nessuna';
     let det = 'Metallo: ' + metallo + '; Legno: ' + legno + '; Qualità speciali: ' + qual;
@@ -415,19 +415,19 @@
     return det;
   }
 
-  /** Arma magica minore, tutto insieme (macro "Arma Minore Casuale" + tabelle delle abilità).
+  /** Arma magica di un dato grado (macro "Arma Minore/Media Casuale" + tabelle delle abilità). Parametri per grado: tabelle e % di Emana Luce.
    *  Testo su più righe: la prima è il risultato (con tratti in EM...EM), le altre i dettagli. */
-  function generaArmaMinore(rng) {
+  function generaArmaGrado(cfg, rng) {
     rng = rng || Math.random;
     const d = f => Math.floor(rng() * f) + 1;
     const isArma = x => /^arma\s*\+(\d+)$/i.exec(String(x).trim());
-    let r = pescaTabella('Arma Minore', rng);
-    if (r === null) return '[tabella “Arma Minore” mancante]';
+    let r = pescaTabella(cfg.tab, rng);
+    if (r === null) return '[tabella “' + cfg.tab + '” mancante]';
     let base = 0, quante = 0, specifica = null, guardia = 0;
     if (norm(r) === 'arma specifica') {
-      let sp = pescaTabella('Arma Specifica Minore', rng) || '';
-      if (/^freccia assassina/i.test(sp)) { // la macro originale non arrivava mai a questa tabella: qui sì
-        const f = pescaTabella('Freccia Assassina', rng);
+      let sp = pescaTabella(cfg.spec, rng) || '';
+      if (/^freccia assassina/i.test(sp)) { // la macro originale non arrivava mai a queste tabelle: qui sì
+        const f = pescaTabella(/^freccia assassina superiore/i.test(sp) ? 'Freccia Assassina Superiore' : 'Freccia Assassina', rng);
         const prezzo = /\(([^)]*MO)\)\s*$/.exec(sp);
         if (f !== null) sp = f + (prezzo ? ' (' + prezzo[1] + ')' : '');
       }
@@ -437,7 +437,7 @@
     } else { // Abilità speciale e ritira: si ritira finché non esce "Arma +n" (le armi specifiche si ignorano)
       quante = 1;
       while (guardia++ < 1000) {
-        r = pescaTabella('Arma Minore', rng);
+        r = pescaTabella(cfg.tab, rng);
         if (norm(r) === 'abilita speciale e ritira') { quante++; continue; }
         const m = isArma(r);
         if (m) { base = Number(m[1]); break; }
@@ -453,15 +453,18 @@
       const m = /^(.*?)(\s*\([^)]*\))?$/.exec(risolvi(tipo, rng)); // il bonus va prima di una parentesi finale: "Frecce +2 (20)"
       let testo = EM + m[1] + ' +' + base + EM + (m[2] || '');
       if (quante > 0) {
-        const mis = tiraAbilita('Abilita Arma Minore Mischia', base, quante, rng) || [];
-        const dis = tiraAbilita('Abilita Arma Minore Distanza', base, quante, rng) || [];
+        const mis = tiraAbilita(cfg.mis, base, quante, rng) || [];
+        const dis = tiraAbilita(cfg.dis, base, quante, rng) || [];
         if (mis.length) testo += '; se arma da mischia: ' + EM + mis.join(', ') + EM;
         if (dis.length) testo += '; se arma a distanza: ' + EM + dis.join(', ') + EM;
       }
       principale = testo;
     }
-    return 'Arma - ' + principale + '\n' + dettagliMagici(rng, { intelligente: 5, emanaLuce: true, runa: 10, nessuna: freccia });
+    return 'Arma - ' + principale + '\n' + dettagliMagici(rng, { intelligente: 5, emanaLuce: cfg.luce, runa: 10, nessuna: freccia });
   }
+
+  const generaArmaMinore = rng => generaArmaGrado({ tab: 'Arma Minore', spec: 'Arma Specifica Minore', mis: 'Abilita Arma Minore Mischia', dis: 'Abilita Arma Minore Distanza', luce: 30 }, rng);
+  const generaArmaMedia = rng => generaArmaGrado({ tab: 'Arma Media', spec: 'Arma Specifica Media', mis: 'Abilita Arma Media Mischia', dis: 'Abilita Arma Media Distanza', luce: 15 }, rng);
 
   /** Armatura o scudo magico minore, tutto insieme (macro "Armatura O Scudo Minore Casuale") */
   function generaArmaturaScudoMinore(rng) {
@@ -536,6 +539,7 @@
   // Medi e maggiori: per ora solo le categorie con incantesimo (pozioni, bacchette, pergamene) e gli oggetti maledetti specifici;
   // le altre (armi, armature, anelli, oggetti meravigliosi, verghe, bastoni) si ritirano finché non avremo le loro tabelle.
   const GENERATORI_MEDI = {
+    'arma': generaArmaMedia,
     'pozione': rng => generaPozione('media', rng),
     'bacchetta': rng => generaBacchetta('media', rng),
     'pergamena': rng => generaPergamena('media', rng),
@@ -659,7 +663,7 @@
   }
 
 
-  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
