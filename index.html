@@ -64,13 +64,26 @@ details.card[open]>summary{border-bottom:1px solid var(--bd)}
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
 #modal[hidden]{display:none}
 .mb{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:16px;width:100%;max-width:420px}
-details.card>summary .sb{margin-left:auto}.sb .mini{margin-right:2px}
+details.card>summary .sb{margin-left:auto}.sb .mini{margin-right:2px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;font-size:.85em;white-space:nowrap}
 .mb.sel{max-height:calc(100vh - 40px);overflow-y:auto}.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 12px}.sg button{min-height:42px;padding:2px}
+#spl{position:fixed;inset:0;z-index:100;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:1;transition:opacity .3s ease}
+#spl.on{display:flex}#spl.out{opacity:0;pointer-events:none}
+#spl b{color:#fff;font-size:min(7.2vw,34px);line-height:1.2;white-space:nowrap;letter-spacing:.02em}
+#spl img{width:min(56vw,260px);height:auto;display:block}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;text-align:center;max-width:90%}
 #toast.on{opacity:1}
 textarea{min-height:90px}
 </style></head>
 <body>
+<div id="spl"><b>Hic Sunt Dracones</b><img src="icon-512.png" alt=""></div>
+<script>
+// Schermata iniziale: solo nell'app (WebView locale). SPLASH_MS = per quanto resta ferma, poi si dissolve in 0,3 s
+(function(){var SPLASH_MS=900,e=document.getElementById('spl');
+ var app=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||location.hostname==='localhost';
+ if(!app){e.remove();return}
+ e.classList.add('on');
+ setTimeout(function(){e.classList.add('out');setTimeout(function(){e.remove()},350)},SPLASH_MS)})();
+</script>
 <header id="hdr"></header><main id="app"></main>
 <div id="modal" hidden></div><div id="toast" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -192,7 +205,7 @@ function magiciHTML(t){const o=t.oggetti;let h='';
  MAGICI.forEach(([k,lab,l])=>{const L=t[l]||[];if(!(o[k]>0))return;
   h+=`<div class="it"><b>${lab}:</b></div>`+L.map((x,i)=>`<div class="it">${numL(i+1,L.length)}${DH.incantesimoRigenerabile(x)?`<button class="mini" data-a="spell" data-l="${l}" data-i="${i}" aria-label="Rigenera l’incantesimo">${FLASK}</button>`:''}${itemHTML(x)}</div>`).join('')+limNote(o[k],L.length)});
  return h||'<span class="mu">Nessun oggetto magico.</span>'}
-function paintLists(){const t=S.treasures[V.id];if(!t)return;setH('#dG',gemmeHTML(t));setH('#dA',arteHTML(t));setH('#dC',comuniHTML(t));setH('#dMg',magiciHTML(t));setH('#dMgB',MAGICI.some(([,,l])=>(t[l]||[]).length)?`<button class="mini" data-a="msel" aria-label="Sostituisci oggetti magici">${SWAP}</button>`:'')}
+function paintLists(){const t=S.treasures[V.id];if(!t)return;setH('#dG',gemmeHTML(t));setH('#dA',arteHTML(t));setH('#dC',comuniHTML(t));setH('#dMg',magiciHTML(t));setH('#dMgB',MAGICI.some(([,,l])=>(t[l]||[]).length)?`<button class="mini" data-a="msel" aria-label="Seleziona e sostituisci oggetti magici">${SWAP}<span>Seleziona e sostituisci</span></button>`:'')}
 // testo leggibile del tesoro (per "Copia testo")
 function testoTesoro(t){const L=[],aT=fl2(t.val/t.part);
  const lim=(c,len)=>{if(c>len)L.push(`(elenco dettagliato limitato ai primi ${len} su ${c})`)};
@@ -280,7 +293,7 @@ function make(){
 // ---- click ----
 // ---- sostituzione di oggetti magici ----
 let SEL=null;
-function selHTML(t){let h='<p><b>Sostituisci oggetti magici</b></p><p class="mu">Tocca i numeri degli oggetti da sostituire.</p>';
+function selHTML(t){let h='<p><b>Sostituisci oggetti magici</b></p><p class="mu" style="font-size:.75em">Tocca i numeri degli oggetti da sostituire, poi scegli sotto se generare al loro posto oggetti dello stesso tipo o di uno diverso.<br>Gli oggetti rigenerati saranno posizionati in coda a quelli già presenti.</p>';
  MAGICI.forEach(([k,lab,l])=>{const L=t[l]||[];if(!L.length)return;
   h+=`<div class="it"><b>${lab}</b></div><div class="sg">${L.map((x,i)=>`<button data-a="msx" data-l="${l}" data-i="${i}" class="${SEL[l].has(i)?'pri':''}">${i+1}</button>`).join('')}</div>`});
  return h+'<div class="btns"><button data-a="mrep" data-m="any">Sostituisci con oggetti di qualsiasi tipo</button><button data-a="mrep" data-m="same">Sostituisci con oggetti dello stesso tipo</button></div><div class="btns"><button data-a="mclose">Annulla</button></div>'}
