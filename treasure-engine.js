@@ -515,6 +515,7 @@
   }
 
   const generaArmaturaScudoMinore = rng => generaArmaturaScudoGrado({ tab: 'Armatura O Scudo Minore', specScudo: 'Scudo Specifico Minore', specArm: 'Armatura Specifica Minore', abScudo: 'Abilita Scudo Minore', abArm: 'Abilita Armatura Minore' }, rng);
+  const generaArmaturaScudoMaggiore = rng => generaArmaturaScudoGrado({ tab: 'Armatura O Scudo Maggiore', specScudo: 'Scudo Specifico Maggiore', specArm: 'Armatura Specifica Maggiore', abScudo: 'Abilita Scudo Maggiore', abArm: 'Abilita Armatura Maggiore' }, rng);
   const generaArmaturaScudoMedio = rng => generaArmaturaScudoGrado({ tab: 'Armatura O Scudo Medio', specScudo: 'Scudo Specifico Medio', specArm: 'Armatura Specifica Media', abScudo: 'Abilita Scudo Medio', abArm: 'Abilita Armatura Media' }, rng);
 
   /** Oggetto magico "semplice": una riga di tabella, prefisso di categoria e tratti distintivi */
@@ -545,9 +546,13 @@
     'oggetto meraviglioso': rng => oggettoDaTabella('Oggetto Meraviglioso', 'Oggetti Meravigliosi Minori', rng),
     'oggetto maledetto specifico': generaMaledettoSpecifico
   };
-  // Medi e maggiori: per ora solo le categorie con incantesimo (pozioni, bacchette, pergamene) e gli oggetti maledetti specifici;
-  // le altre (armi, armature, anelli, oggetti meravigliosi, verghe, bastoni) si ritirano finché non avremo le loro tabelle.
+  // Medi e maggiori: tutte le categorie sono presenti (chiave = riga della tabella "Oggetti Magici Medi/Maggiori" in minuscolo).
+  // Se in futuro una categoria mancasse, verrebbe ritirata mantenendo le proporzioni tra quelle presenti.
   const GENERATORI_MEDI = {
+    'anello': rng => oggettoDaTabella('Anello', 'Anelli Medi', rng),
+    'oggetto meraviglioso': rng => oggettoDaTabella('Oggetto Meraviglioso', 'Oggetti Meravigliosi Medi', rng),
+    'bastone': rng => oggettoDaTabella('Bastone', 'Bastoni Medi', rng),
+    'verga': rng => oggettoDaTabella('Verga', 'Verghe Medie', rng),
     'armatura o scudo': generaArmaturaScudoMedio,
     'arma': generaArmaMedia,
     'pozione': rng => generaPozione('media', rng),
@@ -556,6 +561,11 @@
     'oggetto maledetto specifico': generaMaledettoSpecifico
   };
   const GENERATORI_MAGGIORI = {
+    'anello': rng => oggettoDaTabella('Anello', 'Anelli Maggiori', rng),
+    'oggetto meraviglioso': rng => oggettoDaTabella('Oggetto Meraviglioso', 'Oggetti Meravigliosi Maggiori', rng),
+    'bastone': rng => oggettoDaTabella('Bastone', 'Bastoni Maggiori', rng),
+    'verga': rng => oggettoDaTabella('Verga', 'Verghe Maggiori', rng),
+    'armatura o scudo': generaArmaturaScudoMaggiore,
     'arma': generaArmaMaggiore,
     'pozione': rng => generaPozione('maggiore', rng),
     'bacchetta': rng => generaBacchetta('maggiore', rng),
@@ -674,7 +684,7 @@
   }
 
 
-  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, generaArmaturaScudoMedio, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, generaArmaturaScudoMedio, generaArmaturaScudoMaggiore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
