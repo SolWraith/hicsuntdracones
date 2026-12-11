@@ -290,6 +290,11 @@
   function materialeMetallo(r100) {
     return r100 === 96 ? 'Adamantio' : r100 === 97 ? 'Argento Alchemico' : r100 === 98 ? 'Ferro Freddo' : r100 === 99 ? 'Mithril' : r100 === 100 ? 'Scaglie di Drago' : 'Comune';
   }
+  /** Metallo di un'arma: le Scaglie di Drago si usano solo per le armature, quindi qui non escono.
+   *  96 Adamantio; 97-98 Argento Alchemico; 99 Ferro Freddo; 100 Mithril */
+  function materialeMetalloArma(r100) {
+    return r100 === 96 ? 'Adamantio' : (r100 === 97 || r100 === 98) ? 'Argento Alchemico' : r100 === 99 ? 'Ferro Freddo' : r100 === 100 ? 'Mithril' : 'Comune';
+  }
   /** Restituisce un testo su più righe: la prima è il nome, le altre i dettagli */
   function generaArma(rng) {
     rng = rng || Math.random;
@@ -297,7 +302,7 @@
     const nome = pescaTabella('Arma Casuale', rng);
     if (nome === null) return '[tabella “Arma Casuale” mancante]';
     const costoBonus = eqs(nome, 'Arco Corto Composito') ? 75 : eqs(nome, 'Arco Lungo Composito') ? 100 : 0;
-    const metallo = materialeMetallo(d(100));
+    const metallo = materialeMetalloArma(d(100));
     const legno = d(100) >= 96 ? 'Legnoscuro' : 'Comune';
     const po = d(100);
     const potente = po >= 97 ? 5 : po >= 91 ? 4 : po >= 83 ? 3 : po >= 73 ? 2 : po >= 61 ? 1 : 0;
@@ -366,7 +371,7 @@
       if (totale >= 10 && !haZero) break;                     // nessuna abilità può più entrare
       const r = pescaTabella(tabella, rng);
       daTirare--;
-      const k = norm(r);
+      const k = norm(r).replace(/^(resistenza agli incantesimi) \(\d+\).*$/, '$1'); // (13) e (15) sono la stessa abilità
       if (k === 'tira due volte') { daTirare += 2; continue; }
       if (viste.has(k)) { daTirare++; continue; }           // doppione: ignorato e non conteggiato
       const b = bonusDi(r);
@@ -400,7 +405,7 @@
   /** Materiali, qualità speciali, tratti e maledizione (comuni a tutti gli oggetti magici di armi, armature e scudi) */
   function dettagliMagici(rng, opz) {
     const d = f => Math.floor(rng() * f) + 1;
-    const metallo = materialeMetallo(d(100));
+    const metallo = (opz.arma ? materialeMetalloArma : materialeMetallo)(d(100));
     const legno = d(100) >= 96 ? 'Legnoscuro' : 'Comune';
     const q = [];
     if (opz.intelligente === 5 ? d(100) <= 5 : d(100) === 1) q.push('Intelligente');
@@ -460,30 +465,30 @@
       }
       principale = testo;
     }
-    return 'Arma - ' + principale + '\n' + dettagliMagici(rng, { intelligente: 5, emanaLuce: cfg.luce, runa: 10, nessuna: freccia });
+    return 'Arma - ' + principale + '\n' + dettagliMagici(rng, { intelligente: 5, emanaLuce: cfg.luce, runa: 10, nessuna: freccia, arma: true });
   }
 
   const generaArmaMinore = rng => generaArmaGrado({ tab: 'Arma Minore', spec: 'Arma Specifica Minore', mis: 'Abilita Arma Minore Mischia', dis: 'Abilita Arma Minore Distanza', luce: 30 }, rng);
   const generaArmaMaggiore = rng => generaArmaGrado({ tab: 'Arma Maggiore', spec: 'Arma Specifica Maggiore', mis: 'Abilita Arma Maggiore Mischia', dis: 'Abilita Arma Maggiore Distanza', luce: 15 }, rng);
   const generaArmaMedia = rng => generaArmaGrado({ tab: 'Arma Media', spec: 'Arma Specifica Media', mis: 'Abilita Arma Media Mischia', dis: 'Abilita Arma Media Distanza', luce: 15 }, rng);
 
-  /** Armatura o scudo magico minore, tutto insieme (macro "Armatura O Scudo Minore Casuale") */
-  function generaArmaturaScudoMinore(rng) {
+  /** Armatura o scudo magico di un dato grado (macro "Armatura O Scudo Minore/Medio Casuale"). Parametri per grado: nomi delle tabelle. */
+  function generaArmaturaScudoGrado(cfg, rng) {
     rng = rng || Math.random;
     const isAS = x => { const m = /^(armatura|scudo)\s*\+(\d+)$/i.exec(String(x).trim()); return m ? { cat: m[1].toLowerCase(), n: Number(m[2]) } : null; };
-    let r = pescaTabella('Armatura O Scudo Minore', rng);
-    if (r === null) return '[tabella “Armatura O Scudo Minore” mancante]';
+    let r = pescaTabella(cfg.tab, rng);
+    if (r === null) return '[tabella “' + cfg.tab + '” mancante]';
     let cat = '', base = 0, quante = 0, specifica = null, guardia = 0;
     const k0 = norm(r);
     if (k0 === 'scudo specifico' || k0 === 'armatura specifica') {
       cat = k0 === 'scudo specifico' ? 'scudo' : 'armatura';
-      specifica = pescaTabella(cat === 'scudo' ? 'Scudo Specifico Minore' : 'Armatura Specifica Minore', rng) || '';
+      specifica = pescaTabella(cat === 'scudo' ? cfg.specScudo : cfg.specArm, rng) || '';
     } else if (isAS(r)) {
       cat = isAS(r).cat; base = isAS(r).n;
     } else { // Abilità speciale e ritira: si ritira finché non esce "Armatura +n" o "Scudo +n" (le versioni specifiche si ignorano)
       quante = 1;
       while (guardia++ < 1000) {
-        r = pescaTabella('Armatura O Scudo Minore', rng);
+        r = pescaTabella(cfg.tab, rng);
         if (norm(r) === 'abilita speciale e ritira') { quante++; continue; }
         const m = isAS(r);
         if (m) { cat = m.cat; base = m.n; break; }
@@ -499,7 +504,7 @@
       const m = /^(.*?)(\s*\([^)]*\))?$/.exec(risolvi(tipo, rng));
       let testo = m[1] + ' +' + base + (m[2] || '');
       if (quante > 0) {
-        const tab = cat === 'scudo' ? 'Abilita Scudo Minore' : 'Abilita Armatura Minore';
+        const tab = cat === 'scudo' ? cfg.abScudo : cfg.abArm;
         const ab = tiraAbilita(tab, base, quante, rng);
         if (ab === null) testo += ', [tabella “' + tab + '” mancante]';
         else if (ab.length) testo += ', ' + ab.join(', ');
@@ -508,6 +513,9 @@
     }
     return prefisso + principale + '\n' + dettagliMagici(rng, { intelligente: 1, emanaLuce: false, runa: 30, nessuna: false });
   }
+
+  const generaArmaturaScudoMinore = rng => generaArmaturaScudoGrado({ tab: 'Armatura O Scudo Minore', specScudo: 'Scudo Specifico Minore', specArm: 'Armatura Specifica Minore', abScudo: 'Abilita Scudo Minore', abArm: 'Abilita Armatura Minore' }, rng);
+  const generaArmaturaScudoMedio = rng => generaArmaturaScudoGrado({ tab: 'Armatura O Scudo Medio', specScudo: 'Scudo Specifico Medio', specArm: 'Armatura Specifica Media', abScudo: 'Abilita Scudo Medio', abArm: 'Abilita Armatura Media' }, rng);
 
   /** Oggetto magico "semplice": una riga di tabella, prefisso di categoria e tratti distintivi */
   function oggettoDaTabella(prefisso, tabella, rng) {
@@ -540,6 +548,7 @@
   // Medi e maggiori: per ora solo le categorie con incantesimo (pozioni, bacchette, pergamene) e gli oggetti maledetti specifici;
   // le altre (armi, armature, anelli, oggetti meravigliosi, verghe, bastoni) si ritirano finché non avremo le loro tabelle.
   const GENERATORI_MEDI = {
+    'armatura o scudo': generaArmaturaScudoMedio,
     'arma': generaArmaMedia,
     'pozione': rng => generaPozione('media', rng),
     'bacchetta': rng => generaBacchetta('media', rng),
@@ -665,7 +674,7 @@
   }
 
 
-  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, generaArmaturaScudoMedio, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
