@@ -464,6 +464,7 @@
   }
 
   const generaArmaMinore = rng => generaArmaGrado({ tab: 'Arma Minore', spec: 'Arma Specifica Minore', mis: 'Abilita Arma Minore Mischia', dis: 'Abilita Arma Minore Distanza', luce: 30 }, rng);
+  const generaArmaMaggiore = rng => generaArmaGrado({ tab: 'Arma Maggiore', spec: 'Arma Specifica Maggiore', mis: 'Abilita Arma Maggiore Mischia', dis: 'Abilita Arma Maggiore Distanza', luce: 15 }, rng);
   const generaArmaMedia = rng => generaArmaGrado({ tab: 'Arma Media', spec: 'Arma Specifica Media', mis: 'Abilita Arma Media Mischia', dis: 'Abilita Arma Media Distanza', luce: 15 }, rng);
 
   /** Armatura o scudo magico minore, tutto insieme (macro "Armatura O Scudo Minore Casuale") */
@@ -546,6 +547,7 @@
     'oggetto maledetto specifico': generaMaledettoSpecifico
   };
   const GENERATORI_MAGGIORI = {
+    'arma': generaArmaMaggiore,
     'pozione': rng => generaPozione('maggiore', rng),
     'bacchetta': rng => generaBacchetta('maggiore', rng),
     'pergamena': rng => generaPergamena('maggiore', rng),
@@ -663,7 +665,7 @@
   }
 
 
-  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
