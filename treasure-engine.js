@@ -591,6 +591,25 @@
   const generaOggettiMedi = (n, rng) => generaOggettiMagici('Oggetti Magici Medi', GENERATORI_MEDI, MAX_MEDI, n, rng);
   const generaOggettiMaggiori = (n, rng) => generaOggettiMagici('Oggetti Magici Maggiori', GENERATORI_MAGGIORI, MAX_MAGGIORI, n, rng);
 
+  // ---- Sostituzione di singoli oggetti magici (stesso grado, tipo qualsiasi o lo stesso tipo) ----
+  const TIPI_MAGICI = ['arma', 'anello', 'pozione', 'bacchetta', 'pergamena', 'oggetto meraviglioso', 'bastone', 'verga', 'oggetto maledetto specifico'];
+  /** Tipo di un oggetto magico (chiave dei generatori) dal prefisso della prima riga; null se non riconoscibile. Armatura e scudo sono un solo tipo, come nella tabella. */
+  function tipoOggettoMagico(testo) {
+    const p = String(testo).split('\n')[0].split(' - ')[0].replace(/[\u0001\u0002\u0003]/g, '').trim().toLowerCase();
+    if (p === 'armatura' || p === 'scudo') return 'armatura o scudo';
+    return TIPI_MAGICI.indexOf(p) >= 0 ? p : null;
+  }
+  /** Genera un oggetto che prende il posto di quello dato, dello stesso grado ('minori' | 'medi' | 'maggiori'):
+   *  stessoTipo = true → dello stesso tipo (se non riconoscibile, di un tipo qualsiasi); altrimenti di un tipo qualsiasi (anche lo stesso). */
+  function generaSostitutivo(grado, testoOriginale, stessoTipo, rng) {
+    rng = rng || Math.random;
+    const G = { minori: ['Oggetti Magici Minori', GENERATORI_MINORI, MAX_MINORI], medi: ['Oggetti Magici Medi', GENERATORI_MEDI, MAX_MEDI], maggiori: ['Oggetti Magici Maggiori', GENERATORI_MAGGIORI, MAX_MAGGIORI] }[grado];
+    if (!G) return testoOriginale;
+    const tipo = stessoTipo ? tipoOggettoMagico(testoOriginale) : null;
+    if (tipo && G[1][tipo]) return G[1][tipo](rng);
+    return generaOggettiMagici(G[0], G[1], G[2], 1, rng)[0];
+  }
+
   // ---- Pozioni (e in seguito pergamene e bacchette): classe e livello dell'incantesimo ----
   const CLASSI_INCANTATORI = [[30, 'Mago'], [50, 'Chierico'], [65, 'Druido'], [80, 'Stregone'], [88, 'Bardo'], [94, 'Paladino'], [100, 'Ranger'],
     [125, 'Alchimista'], [133, 'Convocatore'], [158, 'Fattucchiere'], [166, 'Inquisitore'], [181, 'Oracolo'], [184, 'Antipaladino']]; // 1d184 (con l'Antipaladino a 182-184)
@@ -684,7 +703,7 @@
   }
 
 
-  const API = { generaTesoro, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, generaArmaturaScudoMedio, generaArmaturaScudoMaggiore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
+  const API = { generaTesoro, tipoOggettoMagico, generaSostitutivo, generaOggettiMedi, generaOggettiMaggiori, MAX_MEDI, MAX_MAGGIORI, generaPergamena, generaPozione, generaBacchetta, SM, rigeneraIncantesimo, incantesimoRigenerabile, haIncantesimi, MAX_MOLTIPLICATORE, generaOggettiMinori, generaArmaMinore, generaArmaMedia, generaArmaMaggiore, generaArmaturaScudoMinore, generaArmaturaScudoMedio, generaArmaturaScudoMaggiore, trattiDistintivi, tiraAbilita, MAX_MINORI, EM, BM, generaOggettiComuni, generaArma, generaArmatura, generaScudo, espandiDadi, MAX_COMUNI, generaPersonalizzato, generaGemme, generaOggettiArte, riepilogo, risolvi, MAX_GEMME, MAX_ARTE, interpretaGS, scalaGS, esperienzaPerGS, valoreTesoroPerGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HicSuntDracones = Object.assign(root.HicSuntDracones || {}, API);
 })(typeof window !== 'undefined' ? window : globalThis);
