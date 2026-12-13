@@ -73,7 +73,8 @@ details.card>summary .sb{margin-left:auto}.sb .mini{margin-right:2px;display:inl
 #spl img{width:min(56vw,260px);height:auto;display:block}
 .big.gen svg.dr{width:1.23em}
 .ck{display:flex;align-items:center;gap:8px;min-height:34px;overflow-wrap:anywhere;color:var(--tx)}.ck input{width:20px;height:20px;padding:0;flex:none;accent-color:var(--btx)}.ck.q{font-weight:600}
-.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 10px}.cg.off .ck:not(.q),.gsb.off{opacity:.4}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 10px}.cg.off .ck:not(.q),.gsb.off{opacity:.4}.cg.one{grid-template-columns:1fr}
+button.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:15;min-height:52px;padding:0 26px;border-radius:26px;font-size:var(--ts);font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.55)}
 .gsb{display:flex;gap:8px}
 .hd2{display:flex;gap:10px;align-items:flex-start;padding:7px 10px}.cr small{display:block;color:var(--mu)}
 .tr{display:flex;gap:10px;padding:4px 0;border-top:1px dashed var(--bd)}.tr b{flex:0 0 auto;min-width:4.2em;font-variant-numeric:tabular-nums}.tr small{display:block;color:var(--mu)}
@@ -343,19 +344,19 @@ function ipHTML(){
  const sec=(id,t,inner,d,rk)=>`<details class="card" id="${id}"${op(id,d)}><summary>${t}</summary><div class="bx">${inner}${rk?`<div class="btns" style="margin-top:8px"><button data-a="ipreset" data-k="${rk}">Ripristina questa sezione</button></div>`:''}</div></details>`;
  let h=`<div class="tabs"><button data-a="iptab" data-t="f" class="${IPTAB==='f'?'pri':''}">Filtri</button><button data-a="iptab" data-t="t" class="${IPTAB==='t'?'pri':''}">Tabella</button></div>`;
  h+=`<div${IPTAB==='f'?'':' hidden'}><p class="mu" style="margin:0 0 10px">Scegli i criteri: le creature che li rispettano finiscono in una lista, da cui puoi generare una tabella per incontri casuali (scheda «Tabella»).</p><div class="btns" style="margin:0 0 10px"><button data-a="ipreset" data-k="all">Ripristina tutti i filtri ai valori predefiniti</button></div>`;
- h+=sec('i-gs','GS',`<div class="cg ${IP.gsQ?'off':''}" data-g="gs">${ck('gsQ',1,'Qualsiasi (ignora ogni altra impostazione del GS)',IP.gsQ,1)}</div>
+ h+=sec('i-gs','GS',`<div class="cg one ${IP.gsQ?'off':''}" data-g="gs">${ck('gsQ',1,'Qualsiasi (ignora ogni altra impostazione del GS)',IP.gsQ,1)}</div>
   <div class="gsb ${IP.gsQ?'off':''}" data-g="gs2"><label class="fr col" style="flex:1"><span>GS minimo</span><input type="number" inputmode="numeric" min="0" max="100" step="1" data-ip="gsMin" value="${esc(IP.gsMin)}"></label><label class="fr col" style="flex:1"><span>GS massimo</span><input type="number" inputmode="numeric" min="0" max="100" step="1" data-ip="gsMax" value="${esc(IP.gsMax)}"></label></div>
   <div class="mu sm" style="margin:-4px 0 8px">Se il GS massimo è inferiore al GS minimo, saranno incluse solo le creature di GS pari al minimo.</div>
   <div class="cg ${IP.gsQ?'off':''}" data-g="gs3">${['1/2','1/3','1/4','1/6','1/8'].map(f=>ck('frac',f,'Includere GS '+f,IP.frac.includes(f))).join('')}${ck('escVar',1,'Escludere GS variabili',IP.escVar)}</div>
   <div class="mu sm" style="margin-top:2px">«Escludere GS variabili» esclude le creature il cui GS dipende dai livelli di classe e gli Archetipi di Creature.</div>`,true,'gs');
  IGRP.forEach(([g,t])=>{const q=g!=='spec',on=IP[g+'Q'];
   h+=sec('i-'+g,t,`<div class="cg ${q&&on?'off':''}" data-g="${g}">${q?ck(g+'Q',1,'Qualsiasi',on,1):''}${O[g].map(([v,l])=>ck(g,v,l,IP[g].includes(v))).join('')}</div>${g==='spec'?'<div class="mu sm" style="margin-top:4px">Se non scegli nulla, il tipo speciale non viene considerato.</div>':''}`,IAPERTE.includes(g),g)});
- h+=sec('i-fonti','Fonti',`<div class="cg">${F.map((f,i)=>ck('fonti',i,f,IP.fonti.includes(i))).join('')}</div><div class="cg" style="margin-top:6px">${ck('nomiEn',1,'Aggiungere i nomi in inglese',IP.nomiEn)}</div>`,false,'fonti');
- h+=`</div><div${IPTAB==='t'?'':' hidden'}><div class="cg">${ck('tabella',1,'Genera anche una tabella per incontri casuali (altrimenti solo la lista)',IP.tabella)}</div>
+ h+=sec('i-fonti','Fonti',`<div class="cg">${F.map((f,i)=>ck('fonti',i,f,IP.fonti.includes(i))).join('')}</div><div class="cg one" style="margin-top:6px">${ck('nomiEn',1,'Aggiungere i nomi in inglese',IP.nomiEn)}</div>`,false,'fonti');
+ h+=`</div><div${IPTAB==='t'?'':' hidden'}><div class="cg one">${ck('tabella',1,'Genera anche una tabella per incontri casuali (altrimenti solo la lista)',IP.tabella)}</div>
   <div data-g="tabw" class="${IP.tabella?'':'off'}"><p class="mu sm" style="margin:8px 0">Ogni creatura ha il peso del suo tipo: più è alto, più spazio ha nella tabella (con Animale 10 e Drago 1, per ogni Drago escono in media 10 Animali). Con peso 0 il tipo non compare nella tabella, ma resta nella lista. Gli archetipi senza una creatura di base (le voci con «(Archetipo)» nel nome) non entrano mai nella tabella.</p>
   <div class="pwg">${IPESI.map(([k,l])=>`<label class="fr col"><span>${l}</span><input inputmode="decimal" data-pw="${esc(k)}" value="${IP.pesi[k]}"></label>`).join('')}</div>
   <div class="btns" style="margin-top:6px"><button data-a="ipw0">Ripristina i pesi predefiniti</button></div></div></div>`;
- return h+`<div class="btns" style="margin-top:12px"><button class="big pri" data-a="incgo">Genera</button></div>`}
+ return h+`<div style="height:calc(84px + env(safe-area-inset-bottom))" aria-hidden="true"></div><button class="pri fab" data-a="incgo">Genera</button>`}
 function ipChange(e){const t=e.target,d=t.dataset||{},g=d.ip;
  if(d.pw){const v=parseFloat(String(t.value).replace(',','.'));if(String(t.value).trim()!==''&&isFinite(v)&&v>=0){IP.pesi[d.pw]=v;ipSave()}t.value=IP.pesi[d.pw];return true}
  if(!g)return false;
