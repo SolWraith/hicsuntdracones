@@ -274,7 +274,7 @@ function render(){
   h=`<div class="pad tz"><div class="btns"><button data-a="tcopy">Copia testo</button><button data-a="texp">Esporta codice</button></div>
   <label class="fr"><span>Nome</span><input data-t="name" value="${esc(x.name)}" maxlength="80"></label>
   <details class="card" id="s-info"${op('s-info',false)}><summary><span id="si-l"></span></summary><div class="res" id="dI"></div></details>
-  <details class="card" id="s-edit"${op('s-edit',false)}><summary>Modifica dettagli del tesoro</summary><div class="bx">
+  <details class="card" id="s-edit"${op('s-edit',false)}><summary>Modifica dettagli del tesoro e note</summary><div class="bx">
    <div class="hint">Il tesoro viene modificato immediatamente quando si altera un valore.</div>
    ${nrow('Partecipanti','part',x.part)}${MONETE.map(([k,l])=>nrow(l,'m:'+k,x.monete[k])).join('')}
    ${nrow(`Gemme (max ${DH.MAX_GEMME})`,'gemme',x.gemme)}${nrow(`Oggetti d’arte (max ${DH.MAX_ARTE})`,'arte',x.arte)}
@@ -378,9 +378,10 @@ function incGen(){const L=HC.filtra(IP);ipSave();
  INC={tab:IP.tabella,pesi:JSON.parse(JSON.stringify(IP.pesi)),ord:'nome',en:IP.nomiEn,lista:L.map(c=>({c,org:HC.valutaOrg(c.Org).testo}))};INCTAB='t';go('incres')}
 function incTabella(){const ord=incOrdina(),V=HC.vociTabella(ord.map(x=>x.c),INC.pesi),T=HC.tabella(V.voci),dg=String(T.dado-1).length,by={};ord.forEach(x=>by[x.c.idx]=x);
  return{V,T,pad:n=>String(n).padStart(dg,'0'),righe:T.righe.map(r=>({r,x:by[r.k]}))}}
+const incDadoAvv=S=>S>100?' (usa 1d10 in più per ogni cifra sopra le decine)':'';
 const incRng=(r,pad)=>r.da===r.a?pad(r.da):pad(r.da)+'-'+pad(r.a);
 const incFonte=c=>'['+HC.fonti()[c.src]+']';
-function incTesto(){const{T,righe,pad}=incTabella();return`Tabella incontri (d${T.dado})\n`+righe.map(({r,x})=>`${incRng(r,pad)}  ${incNome(x)} · GS ${incGSt(x.c)} · ${x.c.Tipo} · ${x.c.Al} · ${incFonte(x.c)} · ${x.org}`).join('\n')}
+function incTesto(){const{T,righe,pad}=incTabella();return`Tabella incontri: 1d${T.dado}${incDadoAvv(T.dado)}\n`+righe.map(({r,x})=>`${incRng(r,pad)}  ${incNome(x)} · GS ${incGSt(x.c)} · ${x.c.Tipo} · ${x.c.Al} · ${incFonte(x.c)} · ${x.org}`).join('\n')}
 const incSott=c=>c.Sott&&c.Sott!=='-'?' ('+c.Sott+')':'';
 function incLista(){return incOrdina().map((x,i)=>{const c=x.c;return`${i+1}. ${incNome(x)}\nGS ${incGSt(c)} · ${c.Tipo}${incSott(c)} · ${incAl(c)} · Taglia: ${c.Taglia}\nTerreni: ${c.Terreno} | Climi: ${c.Clima} | Piani: ${c.Piano}\nOrganizzazione: ${x.org}\n${incFonte(c)}`}).join('\n\n')}
 function openCopy(){const tb=INC.tab,m=$('#modal');
@@ -398,7 +399,7 @@ function incHTML(){const n=INC.lista.length;
  if(tb)h+=`<div class="tabs"><button data-a="inctab" data-t="t" class="${INCTAB==='t'?'pri':''}">Tabella</button><button data-a="inctab" data-t="l" class="${INCTAB==='l'?'pri':''}">Lista</button></div>`;
  if(tb&&INCTAB==='t'){const{V,T,righe,pad}=tb,ex=[];
   if(V.archetipi.length)ex.push(`${V.archetipi.length} ${V.archetipi.length===1?'archetipo senza creatura':'archetipi senza creatura'}`);if(V.senzaTipo.length)ex.push(`${V.senzaTipo.length} di un tipo senza peso`);if(V.zero.length)ex.push(`${V.zero.length} di tipi con peso 0`);
-  h+=righe.length?`<p class="mu sm" style="margin:0 0 6px"><b>d${T.dado}</b> · ${righe.length} ${righe.length===1?'voce':'voci'}${ex.length?` · escluse dalla tabella: ${ex.join(', ')}`:''}</p>`+righe.map(({r,x})=>`<div class="tr"><b>${incRng(r,pad)}</b><span>${incNomeH(x)} <small>GS ${esc(incGSt(x.c))} · ${esc(x.c.Tipo)} · ${esc(x.c.Al)} · ${esc(incFonte(x.c))}</small><small>${esc(x.org)}</small></span></div>`).join(''):`<p class="mu">Nessuna creatura della lista può entrare nella tabella${ex.length?` (escluse: ${ex.join(', ')})`:''}. Controlla i pesi nella scheda «Tabella» dei criteri.</p>`}
+  h+=righe.length?`<p class="mu sm" style="margin:0 0 6px"><b>1d${T.dado}</b>${incDadoAvv(T.dado)} · ${righe.length} ${righe.length===1?'voce':'voci'}${ex.length?` · escluse dalla tabella: ${ex.join(', ')}`:''}</p>`+righe.map(({r,x})=>`<div class="tr"><b>${incRng(r,pad)}</b><span>${incNomeH(x)} <small>GS ${esc(incGSt(x.c))} · ${esc(x.c.Tipo)} · ${esc(x.c.Al)} · ${esc(incFonte(x.c))}</small><small>${esc(x.org)}</small></span></div>`).join(''):`<p class="mu">Nessuna creatura della lista può entrare nella tabella${ex.length?` (escluse: ${ex.join(', ')})`:''}. Controlla i pesi nella scheda «Tabella» dei criteri.</p>`}
  else h+=incOrdina().map((x,i)=>{const c=x.c;
   return`<div class="card cr"><div class="hd2"><div class="nm"><b>${i+1}. ${esc(c.Nome)}</b>${incEN(x)?` <span class="en">[${esc(incEN(x))}]</span>`:''}
    <div>GS ${esc(incGSt(c))} · ${esc(c.Tipo)}${esc(incSott(c))} · ${esc(incAl(c))} · Taglia: ${esc(c.Taglia)}</div>
