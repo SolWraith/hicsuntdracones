@@ -34,7 +34,7 @@
     return { fonti: [0, 1, 2, 3, 4, 5], gsQ: false, gsMin: 1, gsMax: 0, frac: [], escVar: true,
       terrQ: false, terr: ['Foresta'], climaQ: false, clima: ['Temperato'], pianoQ: false, piano: ['Piano Materiale'],
       tagliaQ: true, taglia: [], alQ: true, al: [], tipoQ: true, tipo: [], sottQ: true, sott: [], spec: [],
-      nomiEn: false, tabella: true, pesi: pesiBase() };
+      nomiEn: true, tabella: true, pesi: pesiBase() };
   }
 
   function gruppo(L, campo, q, sel, conQualsiasi) {

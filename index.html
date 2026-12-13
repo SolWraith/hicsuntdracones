@@ -77,6 +77,7 @@ details.card>summary .sb{margin-left:auto}.sb .mini{margin-right:2px;display:inl
 .gsb{display:flex;gap:8px}
 .hd2{display:flex;gap:10px;align-items:flex-start;padding:7px 10px}.cr small{display:block;color:var(--mu)}
 .tr{display:flex;gap:10px;padding:4px 0;border-top:1px dashed var(--bd)}.tr b{flex:0 0 auto;min-width:4.2em;font-variant-numeric:tabular-nums}.tr small{display:block;color:var(--mu)}
+.en{font-size:.85em;font-weight:400}
 .tabs{display:flex;gap:8px;margin:0 0 10px}.tabs button{flex:1}
 .pwg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px}.pwg label{min-width:0}.pwg input{min-width:0;width:100%;box-sizing:border-box}.pwg span{overflow-wrap:anywhere}[data-g=tabw].off{opacity:.4}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;text-align:center;max-width:90%}
@@ -325,29 +326,30 @@ function replaceSel(same){const t=S.treasures[V.id];if(!t||!SEL)return;let n=0;
  closeModal();SEL=null;save();paintLists();toast(n===1?'Oggetto sostituito':`${n} oggetti sostituiti`)}
 
 // ---- tabella incontri: criteri, pesi per tipo, tabella e lista ----
-const IPKEY='hic-sunt-dracones-inc-v1';
+const IPKEY='hic-sunt-dracones-inc-v2',OPKEY='hic-sunt-dracones-open-v1';
+let OPENP={};try{OPENP=JSON.parse(localStorage.getItem(OPKEY))||{}}catch(e){}
 function ipLoad(){const b=HC.parametriBase();try{const s=JSON.parse(localStorage.getItem(IPKEY))||{};for(const k in b){if(!(k in s))continue;
  if(k==='pesi'){if(s.pesi&&typeof s.pesi==='object')for(const t in b.pesi){const v=Number(s.pesi[t]);if(isFinite(v)&&v>=0&&s.pesi[t]!=='')b.pesi[t]=v}}
  else if(Array.isArray(b[k])){if(Array.isArray(s[k]))b[k]=s[k]}else if(typeof b[k]===typeof s[k])b[k]=s[k]}}catch(e){}return b}
 let IP=ipLoad(),INC=null,IPTAB='f',INCTAB='t';
 const ipSave=()=>{try{localStorage.setItem(IPKEY,JSON.stringify(IP))}catch(e){}};
 const IRESET={fonti:['fonti','nomiEn'],gs:['gsQ','gsMin','gsMax','frac','escVar'],terr:['terr','terrQ'],clima:['clima','climaQ'],piano:['piano','pianoQ'],taglia:['taglia','tagliaQ'],al:['al','alQ'],tipo:['tipo','tipoQ'],sott:['sott','sottQ'],spec:['spec']};
-const IGRP=[['terr','Terreni'],['clima','Climi'],['piano','Piani'],['taglia','Taglie'],['al','Allineamenti'],['tipo','Tipi'],['sott','Sottotipi'],['spec','Speciale']];
+const IGRP=[['terr','Terreni'],['clima','Climi'],['piano','Piani'],['al','Allineamenti'],['tipo','Tipi'],['sott','Sottotipi'],['taglia','Taglie'],['spec','Speciale']],IAPERTE=['gs','terr','clima','tipo'];
 const IPESI=[['Aberrazione','Aberrazioni'],['Animale','Animali'],['Bestia Magica','Bestie Magiche'],['Costrutto','Costrutti'],['Drago','Draghi'],['Esterno','Esterni'],['Folletto','Folletti'],['Melma','Melme'],['Non Morto','Non Morti'],['Parassita','Parassiti'],['Umanoide','Umanoidi'],['Umanoide Mostruoso','Umanoidi Mostruosi'],['Vegetale','Vegetali']];
 function ipHTML(){
- const O=HC.opzioni(),F=HC.fonti(),op=(id,d)=>(TS[id]===undefined?d:TS[id])?' open':'';
+ const O=HC.opzioni(),F=HC.fonti(),op=(id,d)=>(OPENP[id]===undefined?d:OPENP[id])?' open':'';
  const ck=(g,v,l,on,q)=>`<label class="ck${q?' q':''}"><input type="checkbox" data-ip="${g}" value="${esc(v)}"${on?' checked':''}><span>${esc(l)}</span></label>`;
  const sec=(id,t,inner,d,rk)=>`<details class="card" id="${id}"${op(id,d)}><summary>${t}</summary><div class="bx">${inner}${rk?`<div class="btns" style="margin-top:8px"><button data-a="ipreset" data-k="${rk}">Ripristina questa sezione</button></div>`:''}</div></details>`;
  let h=`<div class="tabs"><button data-a="iptab" data-t="f" class="${IPTAB==='f'?'pri':''}">Filtri</button><button data-a="iptab" data-t="t" class="${IPTAB==='t'?'pri':''}">Tabella</button></div>`;
  h+=`<div${IPTAB==='f'?'':' hidden'}><p class="mu" style="margin:0 0 10px">Scegli i criteri: le creature che li rispettano finiscono in una lista, da cui puoi generare una tabella per incontri casuali (scheda «Tabella»).</p><div class="btns" style="margin:0 0 10px"><button data-a="ipreset" data-k="all">Ripristina tutti i filtri ai valori predefiniti</button></div>`;
- h+=sec('i-fonti','Fonti',`<div class="cg">${F.map((f,i)=>ck('fonti',i,f,IP.fonti.includes(i))).join('')}</div><div class="cg" style="margin-top:6px">${ck('nomiEn',1,'Aggiungere i nomi in inglese',IP.nomiEn)}</div>`,false,'fonti');
  h+=sec('i-gs','GS',`<div class="cg ${IP.gsQ?'off':''}" data-g="gs">${ck('gsQ',1,'Qualsiasi (ignora ogni altra impostazione del GS)',IP.gsQ,1)}</div>
   <div class="gsb ${IP.gsQ?'off':''}" data-g="gs2"><label class="fr col" style="flex:1"><span>GS minimo</span><input type="number" inputmode="numeric" min="0" max="100" step="1" data-ip="gsMin" value="${esc(IP.gsMin)}"></label><label class="fr col" style="flex:1"><span>GS massimo</span><input type="number" inputmode="numeric" min="0" max="100" step="1" data-ip="gsMax" value="${esc(IP.gsMax)}"></label></div>
   <div class="mu sm" style="margin:-4px 0 8px">Se il GS massimo è inferiore al GS minimo, saranno incluse solo le creature di GS pari al minimo.</div>
   <div class="cg ${IP.gsQ?'off':''}" data-g="gs3">${['1/2','1/3','1/4','1/6','1/8'].map(f=>ck('frac',f,'Includere GS '+f,IP.frac.includes(f))).join('')}${ck('escVar',1,'Escludere GS variabili',IP.escVar)}</div>
   <div class="mu sm" style="margin-top:2px">«Escludere GS variabili» esclude le creature il cui GS dipende dai livelli di classe e gli Archetipi di Creature.</div>`,true,'gs');
  IGRP.forEach(([g,t])=>{const q=g!=='spec',on=IP[g+'Q'];
-  h+=sec('i-'+g,t,`<div class="cg ${q&&on?'off':''}" data-g="${g}">${q?ck(g+'Q',1,'Qualsiasi',on,1):''}${O[g].map(([v,l])=>ck(g,v,l,IP[g].includes(v))).join('')}</div>${g==='spec'?'<div class="mu sm" style="margin-top:4px">Se non scegli nulla, il tipo speciale non viene considerato.</div>':''}`,g==='terr',g)});
+  h+=sec('i-'+g,t,`<div class="cg ${q&&on?'off':''}" data-g="${g}">${q?ck(g+'Q',1,'Qualsiasi',on,1):''}${O[g].map(([v,l])=>ck(g,v,l,IP[g].includes(v))).join('')}</div>${g==='spec'?'<div class="mu sm" style="margin-top:4px">Se non scegli nulla, il tipo speciale non viene considerato.</div>':''}`,IAPERTE.includes(g),g)});
+ h+=sec('i-fonti','Fonti',`<div class="cg">${F.map((f,i)=>ck('fonti',i,f,IP.fonti.includes(i))).join('')}</div><div class="cg" style="margin-top:6px">${ck('nomiEn',1,'Aggiungere i nomi in inglese',IP.nomiEn)}</div>`,false,'fonti');
  h+=`</div><div${IPTAB==='t'?'':' hidden'}><div class="cg">${ck('tabella',1,'Genera anche una tabella per incontri casuali (altrimenti solo la lista)',IP.tabella)}</div>
   <div data-g="tabw" class="${IP.tabella?'':'off'}"><p class="mu sm" style="margin:8px 0">Ogni creatura ha il peso del suo tipo: più è alto, più spazio ha nella tabella (con Animale 10 e Drago 1, per ogni Drago escono in media 10 Animali). Con peso 0 il tipo non compare nella tabella, ma resta nella lista. Gli archetipi senza una creatura di base (le voci con «(Archetipo)» nel nome) non entrano mai nella tabella.</p>
   <div class="pwg">${IPESI.map(([k,l])=>`<label class="fr col"><span>${l}</span><input inputmode="decimal" data-pw="${esc(k)}" value="${IP.pesi[k]}"></label>`).join('')}</div>
@@ -365,40 +367,52 @@ function ipChange(e){const t=e.target,d=t.dataset||{},g=d.ip;
  else if(g==='gsMin'||g==='gsMax')IP[g]=cl(t.value,0,100,g==='gsMin'?1:0);
  ipSave();return true}
 const gsNum=g=>{const f=String(g).split(',')[0].trim(),m=/^(\d+)\/(\d+)$/.exec(f);return m?m[1]/m[2]:/^\d+$/.test(f)?+f:999};
-const incNome=(x,en)=>x.c.Nome+(en&&x.c.EN&&x.c.EN!==x.c.Nome?' - '+x.c.EN:'');
+const incEN=x=>INC.en&&x.c.EN&&x.c.EN!==x.c.Nome?x.c.EN:'';
+const incNome=x=>x.c.Nome+(incEN(x)?' ['+incEN(x)+']':'');
+const incNomeH=x=>esc(x.c.Nome)+(incEN(x)?` <span class="en">[${esc(incEN(x))}]</span>`:'');
 const incGSt=c=>c.GS+(c.RM?' (RM: '+c.RM+')':'');
-const incOrdina=()=>{const L=INC.lista.slice();if(INC.ord==='gs')L.sort((a,b)=>gsNum(a.c.GS)-gsNum(b.c.GS)||a.c.ID-b.c.ID);else if(INC.ord==='nome')L.sort((a,b)=>a.c.Nome.localeCompare(b.c.Nome,'it'));else L.sort((a,b)=>a.c.ID-b.c.ID);return L};
+const incAl=c=>c.Al==='Qualsiasi'?'Qualsiasi All.':c.Al;
+const incOrdina=()=>{const L=INC.lista.slice();if(INC.ord==='gs')L.sort((a,b)=>gsNum(a.c.GS)-gsNum(b.c.GS)||a.c.ID-b.c.ID);else if(INC.ord==='id')L.sort((a,b)=>a.c.ID-b.c.ID);else L.sort((a,b)=>a.c.Nome.localeCompare(b.c.Nome,'it')||a.c.ID-b.c.ID);return L};
 function incGen(){const L=HC.filtra(IP);ipSave();
- INC={tab:IP.tabella,pesi:JSON.parse(JSON.stringify(IP.pesi)),ord:'id',en:IP.nomiEn,lista:L.map(c=>({c,org:HC.valutaOrg(c.Org).testo}))};INCTAB='t';go('incres')}
+ INC={tab:IP.tabella,pesi:JSON.parse(JSON.stringify(IP.pesi)),ord:'nome',en:IP.nomiEn,lista:L.map(c=>({c,org:HC.valutaOrg(c.Org).testo}))};INCTAB='t';go('incres')}
 function incTabella(){const ord=incOrdina(),V=HC.vociTabella(ord.map(x=>x.c),INC.pesi),T=HC.tabella(V.voci),dg=String(T.dado-1).length,by={};ord.forEach(x=>by[x.c.idx]=x);
  return{V,T,pad:n=>String(n).padStart(dg,'0'),righe:T.righe.map(r=>({r,x:by[r.k]}))}}
 const incRng=(r,pad)=>r.da===r.a?pad(r.da):pad(r.da)+'-'+pad(r.a);
-function incTesto(){const{T,righe,pad}=incTabella();return`Tabella incontri (d${T.dado})\n`+righe.map(({r,x})=>`${incRng(r,pad)}  ${incNome(x,INC.en)} (GS ${incGSt(x.c)}) - ${x.c.Al} - ${x.org}`).join('\n')}
-function incLista(){return incOrdina().map((x,i)=>{const c=x.c;return`${i+1}. ${incNome(x,INC.en)} - GS ${incGSt(c)} - ${c.Tipo}${c.Sott&&c.Sott!=='-'?' ('+c.Sott+')':''} - ${c.Al} - ${c.Terreno} | ${c.Clima}${c.Piano==='Piano Materiale'?'':' ('+c.Piano+')'} - ${x.org} - ${HC.fonti()[c.src]}`}).join('\n')}
+const incFonte=c=>'['+HC.fonti()[c.src]+']';
+function incTesto(){const{T,righe,pad}=incTabella();return`Tabella incontri (d${T.dado})\n`+righe.map(({r,x})=>`${incRng(r,pad)}  ${incNome(x)} (GS ${incGSt(x.c)}) · ${x.c.Al} · ${incFonte(x.c)} · ${x.org}`).join('\n')}
+const incSott=c=>c.Sott&&c.Sott!=='-'?' ('+c.Sott+')':'';
+function incLista(){return incOrdina().map((x,i)=>{const c=x.c;return`${i+1}. ${incNome(x)}\nGS ${incGSt(c)} · ${c.Tipo}${incSott(c)} · ${incAl(c)} · Taglia: ${c.Taglia}\nTerreni: ${c.Terreno} | Climi: ${c.Clima} | Piani: ${c.Piano}\nOrganizzazione: ${x.org}\n${incFonte(c)}`}).join('\n\n')}
 function openCopy(){const tb=INC.tab,m=$('#modal');
  m.innerHTML=`<div class="mb"><p><b>Copia negli appunti</b></p><p class="mu sm" style="margin:0 0 6px">Scegli cosa copiare: se selezioni entrambe, la tabella è seguita dalla lista.</p>${tb?'<label class="ck"><input type="checkbox" data-cp="t" checked><span>Tabella</span></label>':''}<label class="ck"><input type="checkbox" data-cp="l"${tb?'':' checked'}><span>Lista</span></label><div class="btns" style="margin-top:8px"><button class="big pri" data-a="inccpgo">Copia</button></div><div class="btns"><button data-a="mclose">Annulla</button></div></div>`;m.hidden=false}
 function copySel(){const t=document.querySelector('[data-cp=t]'),l=document.querySelector('[data-cp=l]'),P=[];
  if(t&&t.checked)P.push(incTesto());if(l&&l.checked)P.push('Lista creature\n'+incLista());
  if(!P.length)return toast('Seleziona almeno una voce');
  closeModal();copyText(P.join('\n\n'),P.length>1?'Tabella e lista copiate':t&&t.checked?'Tabella copiata':'Lista copiata')}
-function incHTML(){const op=(id,d)=>(TS[id]===undefined?d:TS[id])?' open':'',n=INC.lista.length;
+function incHTML(){const n=INC.lista.length;
  if(!n)return`<div class="pad tz"><p style="color:#e0594f"><b>Nessuna creatura corrisponde ai criteri selezionati.</b></p><div class="btns"><button class="big pri" data-a="incmod">Modifica i criteri</button></div></div>`;
- const F=HC.fonti(),tb=INC.tab?incTabella():null;
+ const tb=INC.tab?incTabella():null;
  let h=`<div class="pad tz"><p class="mu" style="margin:0 0 6px"><b>${n}</b> ${n===1?'creatura trovata':'creature trovate'}${tb?` · <b>${tb.V.voci.length}</b> nella tabella`:''}</p>
   <div class="btns"><button data-a="incmod">Modifica i criteri</button><button data-a="incorg">Ritira i numeri</button><button data-a="inccp">Copia…</button></div>
-  <label class="fr"><span>Ordina per</span><select data-inc="ord">${[['id','Fonte (come nei libri)'],['gs','GS'],['nome','Nome']].map(([v,l])=>`<option value="${v}"${INC.ord===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
+  <label class="fr"><span>Ordina per</span><select data-inc="ord">${[['nome','Nome'],['gs','GS'],['id','Fonte (come nei libri)']].map(([v,l])=>`<option value="${v}"${INC.ord===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
  if(tb)h+=`<div class="tabs"><button data-a="inctab" data-t="t" class="${INCTAB==='t'?'pri':''}">Tabella</button><button data-a="inctab" data-t="l" class="${INCTAB==='l'?'pri':''}">Lista</button></div>`;
  if(tb&&INCTAB==='t'){const{V,T,righe,pad}=tb,ex=[];
   if(V.archetipi.length)ex.push(`${V.archetipi.length} ${V.archetipi.length===1?'archetipo senza creatura':'archetipi senza creatura'}`);if(V.senzaTipo.length)ex.push(`${V.senzaTipo.length} di un tipo senza peso`);if(V.zero.length)ex.push(`${V.zero.length} di tipi con peso 0`);
-  h+=righe.length?`<p class="mu sm" style="margin:0 0 6px"><b>d${T.dado}</b> · ${righe.length} ${righe.length===1?'voce':'voci'}${ex.length?` · escluse dalla tabella: ${ex.join(', ')}`:''}</p>`+righe.map(({r,x})=>`<div class="tr"><b>${incRng(r,pad)}</b><span>${esc(incNome(x,INC.en))} <small>(GS ${esc(incGSt(x.c))}) · ${esc(x.c.Al)}</small><small>${esc(x.org)}</small></span></div>`).join(''):`<p class="mu">Nessuna creatura della lista può entrare nella tabella${ex.length?` (escluse: ${ex.join(', ')})`:''}. Controlla i pesi nella scheda «Tabella» dei criteri.</p>`}
+  h+=righe.length?`<p class="mu sm" style="margin:0 0 6px"><b>d${T.dado}</b> · ${righe.length} ${righe.length===1?'voce':'voci'}${ex.length?` · escluse dalla tabella: ${ex.join(', ')}`:''}</p>`+righe.map(({r,x})=>`<div class="tr"><b>${incRng(r,pad)}</b><span>${incNomeH(x)} <small>(GS ${esc(incGSt(x.c))}) · ${esc(x.c.Al)} · ${esc(incFonte(x.c))}</small><small>${esc(x.org)}</small></span></div>`).join(''):`<p class="mu">Nessuna creatura della lista può entrare nella tabella${ex.length?` (escluse: ${ex.join(', ')})`:''}. Controlla i pesi nella scheda «Tabella» dei criteri.</p>`}
  else h+=incOrdina().map((x,i)=>{const c=x.c;
-  return`<div class="card cr"><div class="hd2"><div class="nm"><b>${i+1}. ${esc(incNome(x,INC.en))}</b>
-   <div>GS ${esc(incGSt(c))} · ${esc(c.Tipo)}${c.Sott&&c.Sott!=='-'?' ('+esc(c.Sott)+')':''} · ${esc(c.Al)}</div>
-   <small>${esc(c.Terreno)} | ${esc(c.Clima)}${c.Piano==='Piano Materiale'?'':' ('+esc(c.Piano)+')'}</small><small>${esc(x.org)}</small><small>${esc(F[c.src])}</small></div></div></div>`}).join('');
+  return`<div class="card cr"><div class="hd2"><div class="nm"><b>${i+1}. ${esc(c.Nome)}</b>${incEN(x)?` <span class="en">[${esc(incEN(x))}]</span>`:''}
+   <div>GS ${esc(incGSt(c))} · ${esc(c.Tipo)}${esc(incSott(c))} · ${esc(incAl(c))} · Taglia: ${esc(c.Taglia)}</div>
+   <small><span class="nm2">Terreni:</span> ${esc(c.Terreno)} | <span class="nm2">Climi:</span> ${esc(c.Clima)} | <span class="nm2">Piani:</span> ${esc(c.Piano)}</small><small><span class="nm2">Organizzazione:</span> ${esc(x.org)}</small><small>${esc(incFonte(c))}</small></div></div></div>`}).join('');
  return h+'</div>'}
 function incEvents(e){const t=e.target,d=t.dataset||{};
  if(e.type==='change'&&d.inc==='ord'){INC.ord=t.value;render();return true}
  return false}
+// toccando un campo di testo o numerico se ne seleziona subito tutto il contenuto (esclusi i colori e le aree di testo)
+let SELF=null;
+const selOk=t=>t&&t.tagName==='INPUT'&&!t.readOnly&&!t.disabled&&!t.closest('.cf')&&['text','number','search','tel','email','url'].includes(t.type);
+document.addEventListener('focusin',e=>{const t=e.target;if(!selOk(t))return;SELF=t;setTimeout(()=>{try{t.select()}catch(x){}},0)});
+document.addEventListener('mouseup',e=>{if(SELF&&e.target===SELF)e.preventDefault()},true);
+document.addEventListener('click',e=>{if(SELF&&e.target===SELF){try{SELF.select()}catch(x){}}SELF=null},true);
+document.addEventListener('focusout',()=>{SELF=null});
 document.addEventListener('change',e=>{if(!ipChange(e))incEvents(e)});document.addEventListener('input',incEvents);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
  switch(a){
@@ -411,7 +425,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'incmod':return history.back();
  case'inccp':return openCopy();
  case'inccpgo':return copySel();
- case'incorg':INC.lista.forEach(x=>x.org=HC.valutaOrg(x.c.Org).testo);return render();
+ case'incorg':INC.lista.forEach(x=>x.org=HC.valutaOrg(x.c.Org).testo);render();return toast('Numeri ritirati');
  case'msel':e.preventDefault();return openSel();
  case'msx':{const s=SEL&&SEL[b.dataset.l],i=+b.dataset.i;if(!s)return;s.has(i)?s.delete(i):s.add(i);b.classList.toggle('pri',s.has(i));return}
  case'mrep':return replaceSel(b.dataset.m==='same');
@@ -461,6 +475,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='f-part')t.value=cl(t.value,1,9999,4);
  if(t.id==='f-molt')t.value=cl(t.value,1,DH.MAX_MOLTIPLICATORE,1)});
 
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('summary'),d=s&&s.parentElement;if(d&&d.tagName==='DETAILS'&&/^i-/.test(d.id)){OPENP[d.id]=!d.open;try{localStorage.setItem(OPKEY,JSON.stringify(OPENP))}catch(x){}}},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.tagName==='DETAILS'&&d.id)TS[d.id]=d.open},true);
 // selezione automatica del contenuto dei campi numerici al tap
 let selNext=null;
